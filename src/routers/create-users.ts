@@ -1,4 +1,4 @@
-import { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import z from "zod";
 import { db } from "../database/client.ts";
 import { users } from "../database/schema.ts";
@@ -12,8 +12,10 @@ export const createUserRouter: FastifyPluginAsyncZod = async (server) => {
             body: z.object({
                 name: z.string("O nome é obrigatório"),
                 email: z.email("E-mail é obrigatório"),
-                password: z.string("A senha é obrigatório"),
-                whatsapp: z.string("O Wathsapp é obrigatório") 
+                password: z.string("A senha é obrigatória"),
+                whatsapp: z.string("O Whatsapp é obrigatório"),
+                bio: z.string("A bio é obrigatória"),
+                role: z.enum(["student", "teacher"]).optional()
             }),
             response: {
                 201: z.object({ userId: z.uuid() }),
@@ -22,13 +24,15 @@ export const createUserRouter: FastifyPluginAsyncZod = async (server) => {
         }
     }, async (request, reply) => {
         const body = request.body
-        const { name, email, password, whatsapp } = body
+        const { name, email, password, whatsapp, bio, role } = body
         
         const result = await db.insert(users).values({
             name,
             email,
             password: await hash(password),
-            whatsapp
+            whatsapp,
+            bio,
+            role
         }).returning()
 
         return reply.status(201).send({ userId: result[0].id })
